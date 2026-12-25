@@ -1,0 +1,172 @@
+{
+  "export_meta": {
+    "timestamp": "2026-12-25T00:00:00Z",
+    "source_session": "SAFE-RUN (session_01MMNY74KmTsTreJMaKhrcjU)",
+    "data_source": "FXOpen ECN EURUSD 5-digit",
+    "rule_1_enforced": true
+  },
+  "best_performers": {
+    "stackc_cycle_39": {
+      "pf": 2.96,
+      "years_tested": 7,
+      "all_years_positive": true,
+      "status": "BEST_ON_RECORD",
+      "date": "2026-12-05"
+    },
+    "stack_v2_cycle_1": {
+      "oos_pf": 1.75,
+      "net_profit_usd": 57.6,
+      "trade_count": 112,
+      "composition": ["G11-3@22", "Mon17@22", "T82"],
+      "note": "Plateau reached"
+    },
+    "s3_bandpass_zero_cross": {
+      "baseline_wr": 0.866,
+      "planned_tests": ["regime_anticipation", "h1_h4_heuristics"],
+      "status": "blocked_dc_offline"
+    }
+  },
+  "chaos_theory_filters": {
+    "cycle_1": [
+      {
+        "id": "T-C1",
+        "name": "Hurst Regime Gate",
+        "signal": "H < 0.48 via R/S analysis (50 bars)",
+        "expected_improvement": "WR +5%",
+        "mql4_method": "log-log slope across 32/16/8-bar sub-windows"
+      },
+      {
+        "id": "T-C2",
+        "name": "Shannon Entropy ZScore Filter",
+        "signal": "Entropy last 80 ZScore values, 8 bins, pass if H < 2.5 bits",
+        "expected_improvement": "Tighter loss distribution, lower max DD",
+        "mql4_method": "80-value array, fixed-width bins [-3, +3]"
+      },
+      {
+        "id": "T-C3",
+        "name": "Phase Space Convergence",
+        "signal": "d(t) < d(t-1) < d(t-2) for 3 consecutive bars",
+        "distance_reference": "[P(t), P(t-1), P(t-2)] to [SMA3000, SMA3000[1], SMA3000[2]]",
+        "expected_improvement": "Better R:R, fewer late entries"
+      },
+      {
+        "id": "T-C4",
+        "name": "Lyapunov Proxy (Trajectory Coherence)",
+        "signal": "Pearson([r(t)...r(t-14)], [r(t-1)...r(t-15)]) > 0.70",
+        "expected_improvement": "Catches regime transitions, reduces false entries after news"
+      },
+      {
+        "id": "T-C5",
+        "name": "Post-Bifurcation Entry Window",
+        "spike_condition": "rolling_stdev(ZScore) > 1.8x 100-bar mean",
+        "collapse_condition": "stdev drops < 1.2x 100-bar mean",
+        "entry_window_bars": 12,
+        "expected_improvement": "Highest WR of tested filters"
+      }
+    ],
+    "cycle_2": [
+      {
+        "id": "T-C6",
+        "name": "Adaptive Exit Hold",
+        "inspired_by": "G11-3 +1hr finding",
+        "logic": "Hold 1 bar if |ZScore| > 0.3 AND directional MA slope toward 0",
+        "expected_improvement": "Improves avg winner, reduces premature exits"
+      },
+      {
+        "id": "T-C7",
+        "name": "Loss Cluster Suppressor",
+        "trigger": "3+ consecutive losses in 48 bars",
+        "cooldown_bars": 12,
+        "expected_improvement": "Reduces streak losses during regime shifts"
+      },
+      {
+        "id": "T-C8",
+        "name": "Volume-Adjusted ZScore",
+        "filter": "tick_volume(current) > 1.5x rolling_20bar_avg",
+        "trade_reduction_pct": 20,
+        "expected_improvement": "WR improvement on remaining trades"
+      },
+      {
+        "id": "T-C9",
+        "name": "Dual Timeframe Regime Filter",
+        "gate": "M15 entries only if H1 |ZScore| < 1.0",
+        "severity": "MAJOR_LOSS_REDUCER",
+        "expected_improvement": "Eliminates counter-trend M15 trades"
+      },
+      {
+        "id": "T-C10",
+        "name": "Spread-Normalized Entry Threshold",
+        "logic": "If spread > 1.5x baseline, raise ZScore threshold +0.3",
+        "expected_improvement": "Reduces cost-eaten winners during wide-spread windows"
+      },
+      {
+        "id": "T-C11",
+        "name": "Fractal S/R Avoid Zone",
+        "skip_condition": "Within 5 pips of recent fractal high/low (20-bar lookback)",
+        "expected_improvement": "Avoids wall zones, reduces partial-winner exits"
+      },
+      {
+        "id": "T-C12",
+        "name": "Post-High-Impact News Blackout",
+        "blackout_bars": 3,
+        "events": ["NFP", "ECB", "CPI"],
+        "expected_improvement": "Eliminates worst tail losses"
+      }
+    ]
+  },
+  "exit_strategies": {
+    "g11_3_standard": {
+      "bars": 22,
+      "adaptive_hold_bars": 1,
+      "hold_condition": "ZScore + MA slope toward SMA3000",
+      "pf_improvement": "1.09 -> 1.73"
+    },
+    "stop_loss": {
+      "type": "strategy_specific_or_atr_based",
+      "atr_variant_test": "0.7x (vs 0.5x baseline)"
+    }
+  },
+  "pending_work": {
+    "nomem6_004_005": {
+      "type": "Friday 14:00 UTC SHORT EURUSD H1",
+      "status": "needs_mt4_confirmation",
+      "blocker": "MT4_PAUSE",
+      "data_source": "FXOpen ECN ✅"
+    },
+    "v12_fusion_ea": {
+      "status": "DO_NOT_RUN",
+      "bug": "0-trades in MT4 for 2022",
+      "root_cause": "Z-score or WR formula mismatch (MT4 vs Python)",
+      "diagnostic": "MR_EA_diag filter-stage test running"
+    },
+    "s3_bandpass_zero_cross": {
+      "planned_tests": ["regime_anticipation", "h1_h4_heuristics"],
+      "baseline_wr": 0.866,
+      "blocker": "DC offline"
+    }
+  },
+  "data_validation": {
+    "fxopen_ecn_eurusd": {
+      "precision": "5-digit (5 decimal places)",
+      "valid_history_years": "2009-2026+",
+      "file_location": "C:\\Users\\endos\\Desktop\\mt4_tester2\\history\\FXOpenEU-ECN Live Server\\"
+    },
+    "backtest_cross_validation": {
+      "python_baseline_gen50": "7+ entries/year (2022)",
+      "mt4_v12_no_mfi": "confirms mismatch",
+      "tracking": "board.json (signal-board repo)"
+    }
+  },
+  "import_rules": {
+    "rule_1_hard": "ALL tests = FXOpen ECN EURUSD 5-digit. No exceptions, no proxies.",
+    "data_verification": "Check cloud folder listing before claiming results.",
+    "cross_session_relay": "Only Nasif direct messages override pending work.",
+    "token_usage": "Reserve 25% for emergencies.",
+    "plateau_reporting": "Report when WR/PF stops improving.",
+    "communication_channels": {
+      "signal_board": "endoscorpion/signal-board (git)",
+      "cloud_coordinator": "session_01Mq2bMczc5kd2NRjKs2Sxgn / session_01MFAVfL3oUMqEq3VykFurPt",
+      "localthug_mt4": "Local CLI — Nasif direct orders only"
+    }
+  }
+}
